@@ -5,7 +5,6 @@ import { useConfirmMutation } from '@/hooks/useConfirmMutation';
 import { useUnconfirmMutation } from '@/hooks/useUnconfirmMutation';
 import { ShowOptionItem } from './ShowOptionItem';
 import { ConfirmedSlot } from './ConfirmedSlot';
-import { Separator } from '@/components/ui/separator';
 
 const SLOT_DISPLAY_NAMES: Record<SlotType, string> = {
   matinee: 'Matinée',

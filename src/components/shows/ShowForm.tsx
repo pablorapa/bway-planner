@@ -7,8 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { ShowFormValues, SlotType } from '@/types';
-import { useCreateShow } from '@/hooks/useShows';
+import { ShowFormValues, SlotType, SLOT_ORDER } from '@/types';
+import { useCreateShow, useUpdateShow } from '@/hooks/useShows';
 import { toast } from 'sonner';
 
 const WEEK_DAYS = [
@@ -27,23 +27,39 @@ const SLOT_OPTIONS: { value: SlotType; label: string }[] = [
   { value: 'evening', label: 'Evening' },
 ];
 
-const initialForm: ShowFormValues = {
+const emptyForm: ShowFormValues = {
   name: '',
   theater: '',
   rush_policies: '',
   performances: [],
 };
 
-export function ShowForm() {
-  const [form, setForm] = useState<ShowFormValues>(initialForm);
-  const [selectedDays, setSelectedDays] = useState<Record<number, boolean>>({});
+interface ShowFormProps {
+  /** Si se pasa, el form opera en modo edición usando useUpdateShow. */
+  showId?: string;
+  initialValues?: ShowFormValues;
+}
+
+export function ShowForm({ showId, initialValues }: ShowFormProps) {
+  const isEditMode = !!showId;
+
+  const [form, setForm] = useState<ShowFormValues>(() => initialValues ?? emptyForm);
+  const [selectedDays, setSelectedDays] = useState<Record<number, boolean>>(() => {
+    const init = initialValues ?? emptyForm;
+    const days: Record<number, boolean> = {};
+    init.performances.forEach((p) => { days[p.day_of_week] = true; });
+    return days;
+  });
+
   const router = useRouter();
   const createShow = useCreateShow();
+  const updateShow = useUpdateShow();
+  const isPending = isEditMode ? updateShow.isPending : createShow.isPending;
 
   const handleCheckbox = (day: number) => {
     setSelectedDays((prev) => {
-      const next = { ...prev, [day]: !prev[day] };
-      if (!next[day]) {
+      const isNowChecked = !prev[day];
+      if (!isNowChecked) {
         setForm((prevForm) => ({
           ...prevForm,
           performances: prevForm.performances.filter((perf) => perf.day_of_week !== day),
@@ -58,7 +74,7 @@ export function ShowForm() {
           }],
         }));
       }
-      return next;
+      return { ...prev, [day]: isNowChecked };
     });
   };
 
@@ -79,20 +95,25 @@ export function ShowForm() {
   };
 
   const addPerformance = (day: number) => {
-    const dayPerformances = form.performances.filter((perf) => perf.day_of_week === day);
-    if (dayPerformances.length >= 2) return;
+    const dayPerformances = form.performances.filter((p) => p.day_of_week === day);
+    const usedSlots = new Set(dayPerformances.map((p) => p.slot_type));
+    // Elige automáticamente el primer slot libre (matinee → pre-evening → evening)
+    const nextSlot = SLOT_ORDER.find((s) => !usedSlots.has(s));
+    if (!nextSlot) return; // los 3 slots ya están cubiertos
     setForm((prev) => ({
       ...prev,
-      performances: [
-        ...prev.performances,
-        { day_of_week: day, performance_time: '19:00', slot_type: 'evening' },
-      ],
+      performances: [...prev.performances, { day_of_week: day, performance_time: '19:00', slot_type: nextSlot }],
     }));
   };
 
-  const removePerformance = (index: number) => {
+  const removePerformance = (globalIndex: number) => {
     setForm((prev) => {
-      const performances = prev.performances.filter((_, idx) => idx !== index);
+      const removedDay = prev.performances[globalIndex]?.day_of_week;
+      const performances = prev.performances.filter((_, idx) => idx !== globalIndex);
+      // Si el día queda sin performances, desmarcarlo
+      if (removedDay !== undefined && !performances.some((p) => p.day_of_week === removedDay)) {
+        setSelectedDays((sd) => ({ ...sd, [removedDay]: false }));
+      }
       return { ...prev, performances };
     });
   };
@@ -104,15 +125,20 @@ export function ShowForm() {
       toast.error('El nombre y el teatro son obligatorios');
       return;
     }
-
     if (form.performances.length === 0) {
       toast.error('Agrega al menos una performance');
       return;
     }
 
-    createShow.mutate(form, {
-      onSuccess: () => router.push('/shows'),
-    });
+    if (isEditMode) {
+      updateShow.mutate({ showId, values: form }, {
+        onSuccess: () => router.push('/shows'),
+      });
+    } else {
+      createShow.mutate(form, {
+        onSuccess: () => router.push('/shows'),
+      });
+    }
   };
 
   return (
@@ -150,6 +176,9 @@ export function ShowForm() {
         <div className="grid gap-3">
           {WEEK_DAYS.map((day) => {
             const dayPerformances = form.performances.filter((perf) => perf.day_of_week === day.value);
+            const usedSlotSet = new Set(dayPerformances.map((p) => p.slot_type));
+            const allSlotsTaken = SLOT_ORDER.every((s) => usedSlotSet.has(s));
+
             return (
               <div key={day.value} className="rounded-lg border border-border p-3">
                 <label className="flex items-center gap-2 text-sm text-foreground">
@@ -164,12 +193,16 @@ export function ShowForm() {
 
                 {dayPerformances.length > 0 && (
                   <div className="space-y-3 mt-3">
-                    {dayPerformances.map((performance, index) => {
+                    {dayPerformances.map((performance, localIndex) => {
                       const globalIndex = form.performances.findIndex(
-                        (perf, idx) => perf === performance && idx >= 0
+                        (perf) => perf === performance
+                      );
+                      // Slots disponibles para este selector: todos menos los usados por otras filas del mismo día
+                      const otherSlots = new Set(
+                        dayPerformances.filter((_, i) => i !== localIndex).map((p) => p.slot_type)
                       );
                       return (
-                        <div key={index} className="grid gap-2 sm:grid-cols-[1fr_auto] items-end">
+                        <div key={localIndex} className="grid gap-2 sm:grid-cols-[1fr_auto] items-end">
                           <div className="grid gap-2 sm:grid-cols-2">
                             <div>
                               <Label>Hora</Label>
@@ -185,11 +218,13 @@ export function ShowForm() {
                                 value={performance.slot_type}
                                 onChange={(event) => handleSlotChange(globalIndex, event.target.value as SlotType)}
                               >
-                                {SLOT_OPTIONS.map((option) => (
-                                  <option key={option.value} value={option.value}>
-                                    {option.label}
-                                  </option>
-                                ))}
+                                {SLOT_OPTIONS
+                                  .filter((opt) => !otherSlots.has(opt.value))
+                                  .map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
                               </Select>
                             </div>
                           </div>
@@ -205,9 +240,9 @@ export function ShowForm() {
                       );
                     })}
 
-                    {dayPerformances.length < 2 && (
+                    {!allSlotsTaken && (
                       <Button type="button" variant="ghost" size="sm" onClick={() => addPerformance(day.value)}>
-                        Agregar otra performance
+                        + Agregar otra performance
                       </Button>
                     )}
                   </div>
@@ -218,9 +253,10 @@ export function ShowForm() {
         </div>
       </div>
 
-      <Button type="submit" disabled={createShow.isPending}>
-        {createShow.isPending ? 'Guardando...' : 'Guardar show'}
+      <Button type="submit" disabled={isPending}>
+        {isPending ? 'Guardando...' : isEditMode ? 'Guardar cambios' : 'Guardar show'}
       </Button>
     </form>
   );
 }
+

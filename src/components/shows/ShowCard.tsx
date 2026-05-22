@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Show, ShowPerformance } from '@/types';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatTime } from '@/utils/dates';
 
 const WEEK_DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -15,6 +17,7 @@ interface Props {
 
 export function ShowCard({ show, onDelete, isDeleting }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const grouped: Record<number, ShowPerformance[]> = {};
 
   (show.performances ?? []).forEach((performance) => {
@@ -29,18 +32,19 @@ export function ShowCard({ show, onDelete, isDeleting }: Props) {
           <h2 className="text-lg font-semibold text-foreground">{show.name}</h2>
           <p className="text-sm text-muted">{show.theater}</p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            if (window.confirm('¿Eliminar este show?')) {
-              onDelete(show.id);
-            }
-          }}
-          disabled={isDeleting}
-        >
-          Eliminar
-        </Button>
+        <div className="flex gap-2 shrink-0">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/shows/${show.id}/edit`}>Editar</Link>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setDeleteOpen(true)}
+            disabled={isDeleting}
+          >
+            Eliminar
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4 space-y-3">
@@ -70,6 +74,36 @@ export function ShowCard({ show, onDelete, isDeleting }: Props) {
           <p className="mt-2 text-sm text-muted whitespace-pre-line">{show.rush_policies}</p>
         </details>
       ) : null}
+
+      {/* Dialog de confirmación de eliminación */}
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Eliminar show</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted mt-1">
+            ¿Estás seguro que querés eliminar <span className="font-semibold text-foreground">"{show.name}"</span>?
+            <br />
+            También se eliminarán todas sus performances y confirmaciones. Esta acción no se puede deshacer.
+          </p>
+          <div className="flex justify-end gap-2 mt-4">
+            <Button variant="outline" size="sm" onClick={() => setDeleteOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={isDeleting}
+              onClick={() => {
+                onDelete(show.id);
+                setDeleteOpen(false);
+              }}
+            >
+              {isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

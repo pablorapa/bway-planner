@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabase';
 import { CalendarSettings } from '@/types';
 
+/** Obtiene la fila singleton de `calendar_settings` (id = 1) con el rango de fechas del calendario. */
 export function useCalendarSettings() {
   return useQuery<CalendarSettings>({
     queryKey: ['calendar-settings'],
@@ -19,6 +20,10 @@ export function useCalendarSettings() {
   });
 }
 
+/**
+ * Mutación para actualizar el rango de fechas del calendario.
+ * Invalida la query `calendar-settings` al completarse para forzar re-renderizado.
+ */
 export function useUpdateCalendarSettings() {
   const qc = useQueryClient();
   return useMutation({

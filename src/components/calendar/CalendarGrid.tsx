@@ -6,11 +6,18 @@ import { DayCell } from './DayCell';
 import { DateRangePicker } from './DateRangePicker';
 import { DayDetailModal } from '@/components/slots/DayDetailModal';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CalendarDay } from '@/types';
+import { CalendarDay, SlotType } from '@/types';
+
+interface Selection {
+  date: string;
+  /** Slot que se clickeó directamente; null = se abrió desde el fondo de la tarjeta. */
+  focusedSlot: SlotType | null;
+}
 
 export function CalendarGrid() {
   const { days, isLoading, isError } = useCalendarSlots();
-  const [selectedDay, setSelectedDay] = useState<CalendarDay | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const selectedDay = selection ? (days.find((d) => d.date === selection.date) ?? null) : null;
 
   if (isError) {
     return <p className="text-red-500">Error al cargar el calendario. Verificá tu conexión.</p>;
@@ -21,26 +28,32 @@ export function CalendarGrid() {
       <DateRangePicker />
 
       {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {Array.from({ length: 10 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-lg" />
+            <Skeleton key={i} className="h-36 rounded-lg" />
           ))}
         </div>
       ) : days.length === 0 ? (
         <p className="text-muted text-sm">No hay días en el rango seleccionado.</p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {days.map((day) => (
-            <DayCell key={day.date} day={day} onClick={setSelectedDay} />
+            <DayCell
+              key={day.date}
+              day={day}
+              onClick={(d) => setSelection({ date: d.date, focusedSlot: null })}
+              onSlotClick={(d, slotType) => setSelection({ date: d.date, focusedSlot: slotType })}
+            />
           ))}
         </div>
       )}
 
-      {selectedDay && (
+      {selectedDay && selection && (
         <DayDetailModal
           day={selectedDay}
           open={!!selectedDay}
-          onClose={() => setSelectedDay(null)}
+          focusedSlot={selection.focusedSlot}
+          onClose={() => setSelection(null)}
         />
       )}
     </div>

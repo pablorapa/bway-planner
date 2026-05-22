@@ -12,6 +12,11 @@ interface ConfirmPayload {
   performance_id: string;
 }
 
+/**
+ * Mutación para confirmar un show en un slot específico.
+ * Inserta en `slot_confirmations`; las constraints UNIQUE de la DB (show_id y date+slot_type)
+ * previenen confirmaciones duplicadas. Invalida `confirmations` al completarse.
+ */
 export function useConfirmMutation() {
   const qc = useQueryClient();
   return useMutation({

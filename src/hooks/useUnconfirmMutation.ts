@@ -4,6 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 
+/**
+ * Mutación para deshacer una confirmación.
+ * Elimina la fila de `slot_confirmations` por id, liberando el show
+ * y el slot para poder ser asignados de nuevo. Invalida `confirmations` al completarse.
+ */
 export function useUnconfirmMutation() {
   const qc = useQueryClient();
   return useMutation({

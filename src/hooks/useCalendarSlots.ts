@@ -7,6 +7,14 @@ import { useConfirmations } from './useConfirmations';
 import { buildCalendarDays } from '@/utils/slots';
 import { CalendarDay } from '@/types';
 
+/**
+ * Hook derivado que combina todos los datos del servidor para producir
+ * el array de `CalendarDay[]` listo para renderizar.
+ *
+ * Orquesta cuatro queries paralelas (settings, shows, performances, confirmations)
+ * y llama a `buildCalendarDays` solo cuando alguno de los datos cambia (useMemo).
+ * Si cualquiera de las queries falla o está cargando, devuelve un array vacío.
+ */
 export function useCalendarSlots(): {
   days: CalendarDay[];
   isLoading: boolean;

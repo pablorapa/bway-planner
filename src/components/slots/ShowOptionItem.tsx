@@ -12,16 +12,22 @@ interface Props {
 
 export function ShowOptionItem({ item, onConfirm, isLoading }: Props) {
   return (
-    <Button
-      variant="ghost"
-      className="w-full justify-start h-auto py-2 px-3"
-      onClick={() => onConfirm(item)}
-      disabled={isLoading}
-    >
-      <div className="text-left">
-        <p className="text-sm font-medium text-foreground">{item.show.name}</p>
-        <p className="text-xs text-muted">{formatTime(item.performance.performance_time)}</p>
+    <div className="flex items-center justify-between rounded-lg border border-border bg-white px-3 py-2 gap-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-foreground truncate">{item.show.name}</p>
+        <p className="text-xs text-muted">
+          {item.show.theater} · {formatTime(item.performance.performance_time)}
+        </p>
       </div>
-    </Button>
+      <Button
+        variant="success"
+        size="sm"
+        onClick={() => onConfirm(item)}
+        disabled={isLoading}
+        className="shrink-0"
+      >
+        {isLoading ? '...' : 'Confirmar'}
+      </Button>
+    </div>
   );
 }

@@ -7,6 +7,8 @@ const variants = {
   default: 'bg-primary text-primary-foreground hover:bg-red-600',
   outline: 'border border-border bg-transparent text-foreground hover:bg-surface',
   ghost: 'bg-transparent text-foreground hover:bg-surface',
+  destructive: 'bg-red-600 text-white hover:bg-red-700',
+  success: 'bg-green-600 text-white hover:bg-green-700',
 };
 
 const sizes = {
