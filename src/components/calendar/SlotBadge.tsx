@@ -27,7 +27,7 @@ export function SlotBadge({ slot }: Props) {
   if (slot.status === 'pending') {
     return (
       <Badge variant="outline" className="border-pending text-pending text-xs">
-        {SLOT_LABELS[slot.slot_type]} · {slot.available_shows.length} opción{slot.available_shows.length !== 1 ? 'es' : ''}
+        {SLOT_LABELS[slot.slot_type]} · {slot.available_shows.length} {slot.available_shows.length !== 1 ? 'opciones' : 'opción'}
       </Badge>
     );
   }
