@@ -12,7 +12,8 @@ installSerwist({
   runtimeCaching: [
     ...defaultCache,
     {
-      matcher: /^https:\/\/.*\.supabase\.co\/.*/,
+      // Excluye /auth/: las respuestas de sesión no se deben cachear.
+      matcher: /^https:\/\/[^/]+\.supabase\.co\/(?!auth\/).*/,
       handler: new NetworkFirst({
         cacheName: 'supabase-api',
         networkTimeoutSeconds: 5,

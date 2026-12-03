@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { Providers } from '@/components/providers/Providers';
+import { AuthGate } from '@/components/auth/AuthGate';
+import { SignOutButton } from '@/components/auth/SignOutButton';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -21,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es">
       <body>
         <Providers>
+          <AuthGate>
           <header className="border-b border-border bg-surface sticky top-0 z-10">
             <nav className="max-w-5xl mx-auto px-4 h-14 flex items-center gap-6">
               <Link href="/" className="font-semibold text-foreground tracking-tight">
@@ -32,9 +35,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/shows" className="text-sm text-muted hover:text-foreground transition-colors">
                 Shows
               </Link>
+              <SignOutButton />
             </nav>
           </header>
           <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
+          </AuthGate>
         </Providers>
       </body>
     </html>
